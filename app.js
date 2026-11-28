@@ -1,9 +1,35 @@
 // ===== Config (replace with your real checkout URLs) =====
-const GUMROAD_URL = "https://gumroad.com/l/ultimate-reels-shorts-pack";
-const PAYPAL_URL  = "https://www.paypal.com/paypalme/YOURNAME/5"; // PayPal.me or Smart Button link
-const STRIPE_URL  = "https://buy.stripe.com/YOUR_LINK";        // Stripe Payment Link
-const PAYHIP_URL  = "https://payhip.com/b/YOUR_LINK";           // Payhip
-const WHOP_URL    = "https://whop.com/YOUR_LINK";               // Whop
+// Region-aware payment options. Each region lists the methods shown in the Buy modal.
+const CHECKOUT_URLS = {
+  US: {
+    gumroad: "https://gumroad.com/l/ultimate-reels-shorts-pack",
+    paypal:  "https://www.paypal.com/paypalme/YOURNAME/5",
+    stripe:  "https://buy.stripe.com/YOUR_LINK",
+  },
+  MA: {
+    gumroad: "https://gumroad.com/l/ultimate-reels-shorts-pack",
+    paypal:  "https://www.paypal.com/paypalme/YOURNAME/5",
+    payhip:  "https://payhip.com/b/YOUR_LINK",
+  },
+  DEFAULT: {
+    gumroad: "https://gumroad.com/l/ultimate-reels-shorts-pack",
+    paypal:  "https://www.paypal.com/paypalme/YOURNAME/5",
+    stripe:  "https://buy.stripe.com/YOUR_LINK",
+    payhip:  "https://payhip.com/b/YOUR_LINK",
+  },
+};
+// Human-readable labels for each method id
+const METHOD_LABELS = {
+  gumroad: "Gumroad (Card)",
+  paypal:  "PayPal",
+  stripe:  "Stripe (Card)",
+  payhip:  "Payhip (Card)",
+  whop:    "Whop",
+};
+
+// Country detection
+let detectedCountry = "DEFAULT";
+let selectedCountry = "DEFAULT";
 
 const CATEGORIES = [
   { id:"01_Famous_Characters", visual:"v1", icon:"⭐", name:"Famous Characters", count:111, size:"80 MB",
@@ -85,40 +111,116 @@ function showDetail(id){
 }
 closeBtn.addEventListener('click', ()=>{ detail.hidden = true; });
 
-// ===== Checkout =====
-const PAYMENT_URLS = {
-  gumroad: GUMROAD_URL + '?wanted=true',
-  paypal:  PAYPAL_URL,
-  stripe:  STRIPE_URL,
-  payhip:  PAYHIP_URL,
-  whop:    WHOP_URL,
-};
-function openCheckout(method){
-  const url = PAYMENT_URLS[method];
-  if(!url){ return; }
-  track('checkout_start', { value: 5, currency: 'USD', method });
-  window.open(url, '_blank', 'noopener');
+// ===== Country detection (async, safe fallback) =====
+async function detectCountry(){
+  const controller = new AbortController();
+  const timeout = setTimeout(()=> controller.abort(), 2500);
+  try {
+    const res = await fetch('https://ipapi.co/json/', { signal: controller.signal });
+    if(!res.ok) throw new Error('bad status');
+    const data = await res.json();
+    const code = (data && data.country_code) ? String(data.country_code).toUpperCase() : '';
+    if(code === 'US') return 'US';
+    if(code === 'MA') return 'MA';
+    return 'DEFAULT';
+  } catch(e){
+    return 'DEFAULT';
+  } finally {
+    clearTimeout(timeout);
+  }
 }
+
+function regionLabel(c){
+  if(c === 'US') return 'United States';
+  if(c === 'MA') return 'Morocco';
+  return 'Other / International';
+}
+
+// ===== Buy modal =====
+const buyModal = document.getElementById('buyModal');
+const buyModalClose = document.getElementById('buyModalClose');
+const buyCountrySelect = document.getElementById('buyCountrySelect');
+const buyOptions = document.getElementById('buyOptions');
+const buyRegionLabel = document.getElementById('buyRegionLabel');
+
+function renderBuyOptions(country){
+  if(!buyOptions) return;
+  const cfg = CHECKOUT_URLS[country] || CHECKOUT_URLS.DEFAULT;
+  buyOptions.innerHTML = Object.keys(cfg).map(method => {
+    const url = cfg[method] + (method === 'gumroad' ? '?wanted=true' : '');
+    return `<a class="pay-btn pay-btn-lg" href="${url}" target="_blank" rel="noopener" data-pay="${method}" data-country="${country}">
+      ${METHOD_LABELS[method] || method}
+    </a>`;
+  }).join('');
+  // track clicks
+  buyOptions.querySelectorAll('[data-pay]').forEach(el => {
+    el.addEventListener('click', ()=> track('checkout_start', { value: 5, currency: 'USD', method: el.dataset.pay, country }));
+  });
+  if(buyRegionLabel) buyRegionLabel.textContent = regionLabel(country);
+}
+
+function openBuyModal(){
+  if(!buyModal) return;
+  selectedCountry = detectedCountry;
+  if(buyCountrySelect) buyCountrySelect.value = selectedCountry;
+  renderBuyOptions(selectedCountry);
+  buyModal.hidden = false;
+  document.body.style.overflow = 'hidden';
+  track('cta_click', { location: 'buy-modal-open', country: selectedCountry });
+}
+
+function closeBuyModal(){
+  if(!buyModal) return;
+  buyModal.hidden = true;
+  document.body.style.overflow = '';
+}
+
+if(buyModalClose){ buyModalClose.addEventListener('click', closeBuyModal); }
+if(buyModal){ buyModal.addEventListener('click', (e)=>{ if(e.target === buyModal) closeBuyModal(); }); }
+if(buyCountrySelect){
+  buyCountrySelect.addEventListener('change', (e)=>{
+    selectedCountry = e.target.value;
+    renderBuyOptions(selectedCountry);
+  });
+}
+
+// Primary Buy button
+const buyBtn = document.getElementById('buyBtn');
+if(buyBtn){
+  buyBtn.addEventListener('click', (e)=>{ e.preventDefault(); openBuyModal(); });
+}
+// Keep legacy checkoutBtn working
 const checkoutBtn = document.getElementById('checkoutBtn');
 if(checkoutBtn){
-  checkoutBtn.addEventListener('click', (e)=>{ e.preventDefault(); openCheckout('gumroad'); });
+  checkoutBtn.addEventListener('click', (e)=>{ e.preventDefault(); openBuyModal(); });
 }
-document.querySelectorAll('[data-pay]').forEach(el => {
-  el.addEventListener('click', (e)=>{ e.preventDefault(); openCheckout(el.dataset.pay); });
+document.querySelectorAll('[data-buy]').forEach(el => {
+  el.addEventListener('click', (e)=>{ e.preventDefault(); openBuyModal(); });
 });
+
 document.querySelectorAll('[data-cta]').forEach(el => {
   el.addEventListener('click', () => track('cta_click', { location: el.dataset.cta }));
+});
+
+// Detect country on load
+detectCountry().then(c => {
+  detectedCountry = c;
+  selectedCountry = c;
+  if(buyCountrySelect) buyCountrySelect.value = c;
+  console.log('[country]', c);
 });
 
 // ===== Thank-you handling =====
 const params = new URLSearchParams(location.search);
 if (params.get('success') === '1' || params.get('order') === 'success') {
-  showToast('🎉 Payment received! Your download link is on the way.');
+  showToast('Payment received! Your download link is on the way to your Gmail.');
   track('order_completed', { value: 5, currency: 'USD' });
 }
 
+
 function showToast(msg){
   const t = document.getElementById('toast');
+  if(!t) return;
   t.textContent = msg; t.hidden = false;
   setTimeout(()=> t.hidden = true, 6000);
 }

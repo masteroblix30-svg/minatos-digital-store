@@ -35,7 +35,7 @@
         <h1>Ship Reels &amp; Shorts in <span class="grad-text">minutes, not hours</span></h1>
         <p class="hero-sub">1,500+ pro transitions, effects, fonts, SFX, memes, chromas and backgrounds — everything you need to post scroll-stopping content every day. Stop hunting assets. Start creating.</p>
         <div class="hero-cta">
-          <a class="btn btn-primary btn-lg" href="#pricing" data-cta="hero">Get Instant Access — $5</a>
+          <a class="btn btn-primary btn-lg" href="#" data-buy data-cta="hero">Buy Now — $5</a>
           <a class="btn btn-ghost btn-lg" href="#categories" data-cta="hero-secondary">See What's Inside</a>
         </div>
         <div class="trust">
@@ -163,7 +163,7 @@
             <li><span class="tick">✓</span> Commercial use allowed</li>
             <li><span class="tick">✓</span> Buyer README &amp; install guide</li>
           </ul>
-          <a class="btn btn-primary btn-lg btn-block" id="checkoutBtn" href="#" data-cta="pricing">Get Instant Access</a>
+          <a class="btn btn-primary btn-lg btn-block" id="checkoutBtn" href="#" data-buy data-cta="pricing">Buy Now — $5</a>
           <p class="pay-label">Or pay with:</p>
           <div class="pay-methods">
             <a class="pay-btn" href="#" data-pay="paypal" data-cta="pay-paypal">PayPal</a>
@@ -197,7 +197,7 @@
     <div class="container">
       <h2>Ready to post your next Reel in minutes?</h2>
       <p>Join creators who ship faster with the Ultimate Reels &amp; Shorts Editing Pack.</p>
-      <a class="btn btn-primary btn-lg" href="#pricing" data-cta="final">Get the Pack — $5</a>
+      <a class="btn btn-primary btn-lg" href="#" data-buy data-cta="final">Buy Now — $5</a>
     </div>
   </section>
 </main>
@@ -207,6 +207,25 @@
     <p>© 2026 Minatos Digital. All rights reserved.</p>
   </div>
 </footer>
+
+<!-- Buy modal -->
+<div class="buy-modal" id="buyModal" hidden>
+  <div class="buy-modal-card">
+    <button class="buy-modal-close" id="buyModalClose" aria-label="Close">&times;</button>
+    <h3>Choose your payment method</h3>
+    <p class="buy-modal-sub">Region: <strong id="buyRegionLabel">Other / International</strong></p>
+    <div class="buy-country">
+      <label for="buyCountrySelect">Your country</label>
+      <select id="buyCountrySelect">
+        <option value="US">United States</option>
+        <option value="MA">Morocco</option>
+        <option value="DEFAULT">Other / International</option>
+      </select>
+    </div>
+    <div class="buy-options" id="buyOptions"></div>
+    <p class="buy-note">✅ After successful payment, your download link for the 1,503+ asset pack is delivered automatically to your Gmail.</p>
+  </div>
+</div>
 
 <div class="toast" id="toast" hidden></div>
 
